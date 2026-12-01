@@ -16,6 +16,7 @@ import com.neutrino.notes.core.service.VersionHistoryService
 import com.neutrino.shared.core.FakeServer
 import com.neutrino.shared.core.api.NeutrinoApps
 import com.neutrino.shared.core.crypto.B64
+import com.neutrino.shared.core.crypto.SecretStream
 import com.neutrino.shared.core.crypto.FileCrypto
 import com.neutrino.shared.core.crypto.Sodium
 import com.neutrino.shared.core.keys.DeviceKeyCheck
@@ -192,6 +193,7 @@ class ServicesTest {
         assertEquals("", empty)
         content.saveContent(secret, item, dek, item.contentVersion)
         assertFalse(String(fake.files[item.id]!!.blob, Charsets.ISO_8859_1).contains("quarterly"))
+        assertTrue("saves are NEB1 (#350)", SecretStream.hasNeb1Magic(fake.files[item.id]!!.blob))
         assertEquals(secret, content.loadContent(item).first)
         // What the web writes — plain secretstream over UTF-8 — reads here too.
         val web = FileCrypto.encryptFile("from the web ✓".toByteArray(), dek)
