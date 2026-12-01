@@ -6,6 +6,7 @@ import com.neutrino.notes.core.model.NoteItem
 import com.neutrino.shared.core.api.DriveDate
 import com.neutrino.shared.core.api.FileDto
 import com.neutrino.shared.core.crypto.FileCrypto
+import com.neutrino.shared.core.crypto.SecretStream
 import com.neutrino.shared.core.keys.DeviceKeyCheck
 import com.neutrino.shared.core.keys.KeyException
 import com.neutrino.shared.core.keys.Keyring
@@ -51,7 +52,7 @@ class NoteContentService(
     suspend fun createNote(name: String, parentId: String?, text: String = ""): NoteItem {
         val (entry, version) = keyCheck.sealingVersion()
         val dek = FileCrypto.generateDek()
-        val content = withContext(Dispatchers.Default) { FileCrypto.encryptFile(text.toByteArray(), dek) }
+        val content = withContext(Dispatchers.Default) { SecretStream.encryptNeb1(text.toByteArray(), dek) }
         val created = api.create(
             ciphertext = content, fileName = name, folderId = parentId,
             encryptedMetadata = FileCrypto.encryptMetadata(name, NoteItem.MARKDOWN_MIME, dek),
@@ -81,14 +82,14 @@ class NoteContentService(
      * refuse the write if anything landed since ([NotesApi.ContentVersionConflict]); null saves unguarded.
      */
     override suspend fun saveContent(text: String, item: NoteItem, dek: ByteArray, expectedContentVersion: Long?): SaveResult {
-        val ciphertext = withContext(Dispatchers.Default) { FileCrypto.encryptFile(text.toByteArray(), dek) }
+        val ciphertext = withContext(Dispatchers.Default) { SecretStream.encryptNeb1(text.toByteArray(), dek) }
         val updated = api.autosave(item.id, item.name, item.mimeType ?: NoteItem.MARKDOWN_MIME, ciphertext, expectedContentVersion)
         return SaveResult(DriveDate.parse(updated.updatedAt) ?: Instant.now(), updated.contentVersion)
     }
 
     // ── Crypto ──────────────────────────────────────────────────────────────────────────────────
 
-    fun encryptText(text: String, dek: ByteArray): ByteArray = FileCrypto.encryptFile(text.toByteArray(), dek)
+    fun encryptText(text: String, dek: ByteArray): ByteArray = SecretStream.encryptNeb1(text.toByteArray(), dek)
 
     /** Reads every body shape the platform writes (v0, NEB1, chunked) through the shared reader. */
     fun decryptText(data: ByteArray, dek: ByteArray): String = try {
