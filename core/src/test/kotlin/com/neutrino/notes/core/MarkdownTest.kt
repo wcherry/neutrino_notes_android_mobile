@@ -158,8 +158,10 @@ class EditingTest {
         assertEquals("me", FileEventsMessage.decodeFileUpdatedSender(frame))
         assertNull(FileEventsMessage.decodeFileUpdatedSender(byteArrayOf(1, '{'.code.toByte())))
         assertEquals(300 to 2, FileEventsMessage.readVarint(byteArrayOf(0xAC.toByte(), 0x02)))
-        assertEquals("wss://www.getneutrino.app/api/v1/files/f/ws?token=a.b-c_d", FileEventsMessage.socketUrl("https://www.getneutrino.app", "f", "a.b-c_d"))
-        assertEquals("ws://10.0.2.2:8080/api/v1/files/f/ws?token=t", FileEventsMessage.socketUrl("http://10.0.2.2:8080", "f", "t"))
+        val request = FileEventsMessage.socketRequest("http://10.0.2.2:8080", "f", "a.b-c_d")
+        assertEquals("http://10.0.2.2:8080/api/v1/files/f/ws", request?.url.toString())
+        assertEquals("Bearer a.b-c_d", request?.header("Authorization"))
+        assertNull(FileEventsMessage.socketRequest("nonsense", "f", "t"))
     }
 }
 
