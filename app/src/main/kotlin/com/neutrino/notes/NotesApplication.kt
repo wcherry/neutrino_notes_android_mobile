@@ -32,10 +32,13 @@ class NotesApplication : Application() {
             override fun onStart(owner: LifecycleOwner) {
                 if (!graph.account.auth.isSignedIn) return
                 if (graph.prefs.autoSync.value) graph.sync.requestSync()
+                graph.lists.isBack()
                 graph.scope.launch {
                     if (graph.account.keys.hasKey) runCatching { graph.account.keys.pullKeyFile() }.onSuccess { graph.account.keyringChanged() }
                 }
             }
+
+            override fun onStop(owner: LifecycleOwner) = graph.lists.isLeaving()
         })
     }
 }
@@ -54,6 +57,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         return withContext(Dispatchers.Main) {
             graph.sync.syncNow()
             graph.sync.refreshCachedNotes()
+            graph.lists.sendWaiting()
             Result.success()
         }
     }

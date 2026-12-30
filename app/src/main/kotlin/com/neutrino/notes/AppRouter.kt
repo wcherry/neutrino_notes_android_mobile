@@ -16,6 +16,7 @@ sealed class Route {
     data class Folder(val section: NotesSection, val folderId: String, val title: String) : Route()
     data class Editor(val item: NoteItem, val startEditing: Boolean = false) : Route()
     data class Tagged(val tag: NoteTag) : Route()
+    data class OpenList(val id: String) : Route()
     object Devices : Route()
     object AppLockSettings : Route()
     object Pairing : Route()
@@ -71,6 +72,8 @@ class AppRouter {
 
     var pendingLink by mutableStateOf<String?>(null)
     var linkError by mutableStateOf<String?>(null)
+    /** The Notes tab is on Lists. Here, so that coming back from a list finds it there. */
+    var showsLists by mutableStateOf(false)
     var newNoteRequested by mutableStateOf(false)
 
     fun reset() {
@@ -79,5 +82,6 @@ class AppRouter {
         pendingLink = null
         linkError = null
         newNoteRequested = false
+        showsLists = false
     }
 }

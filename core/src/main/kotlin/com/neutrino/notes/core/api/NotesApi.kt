@@ -127,9 +127,14 @@ class NotesApi(http: OkHttpClient, auth: AuthClient) : NeutrinoApi(http, auth) {
 
     // ── Content ─────────────────────────────────────────────────────────────────────────────────
 
-    /** A file's stored bytes — ciphertext for an encrypted one. */
-    suspend fun download(fileId: String, versionId: String? = null): ByteArray = openBlob(fileId, versionId).use { response ->
-        withContext(Dispatchers.IO) { response.body?.bytes() ?: ByteArray(0) }
+    /**
+     * A file's stored bytes — ciphertext for an encrypted one. One that was made and never written
+     * to is answered with 409 `NO_CONTENT`; it is empty, not an error.
+     */
+    suspend fun download(fileId: String, versionId: String? = null): ByteArray = try {
+        openBlob(fileId, versionId).use { response -> withContext(Dispatchers.IO) { response.body?.bytes() ?: ByteArray(0) } }
+    } catch (e: ApiException.Http) {
+        if (e.status == 409 && e.code == "NO_CONTENT") ByteArray(0) else throw e
     }
 
     /**

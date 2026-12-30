@@ -1,6 +1,16 @@
 package com.neutrino.notes.core
 
 import com.neutrino.notes.core.api.NotesApi
+import com.neutrino.notes.core.lists.DriveListRemote
+import com.neutrino.notes.core.lists.ListEdit
+import com.neutrino.notes.core.lists.ListRemote
+import com.neutrino.notes.core.lists.ListSession
+import com.neutrino.notes.core.lists.ListSocketEvents
+import com.neutrino.notes.core.lists.ListState
+import com.neutrino.notes.core.lists.ListStore
+import com.neutrino.notes.core.lists.ListsService
+import com.neutrino.notes.core.lists.NeutrinoList
+import com.neutrino.notes.core.model.NoteItem
 import com.neutrino.notes.core.model.NotesSection
 import com.neutrino.notes.core.model.ShareRole
 import com.neutrino.notes.core.service.LinksService
@@ -19,9 +29,13 @@ import com.neutrino.shared.core.keys.InMemoryKeyringStore
 import com.neutrino.shared.core.keys.KeyManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -29,13 +43,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import java.io.IOException
 import java.nio.file.Files
+import java.time.Instant
 import java.util.UUID
 
 /**
  * Against a real server, when `NEUTRINO_LIVE_URL` names one (a throwaway database with the
  * `neutrino-notes-android` migration, 00160). Registers two fresh accounts each run.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class LiveServerTest {
 
     private class Account(url: String, name: String) {
@@ -130,5 +147,82 @@ class LiveServerTest {
         delay(500)
         assertNotNull(me.api.fileInfo(budget.id)?.deletedAt)
         tmp.deleteRecursively()
+    }
+
+    /** A list shared between two accounts: made, ticked live, changed without a signal, and sent. */
+    @Test
+    fun aListSharedByTwoPeople() = runBlocking<Unit> {
+        val url = System.getenv("NEUTRINO_LIVE_URL")
+        assumeTrue("set NEUTRINO_LIVE_URL to run", url != null)
+        val main = Dispatchers.Default.limitedParallelism(1)
+        withContext(main) {
+            val scope = CoroutineScope(SupervisorJob() + main)
+            fun lists(of: Account): Pair<ListsService, Switch> {
+                val remote = Switch(DriveListRemote(of.api, of.content, DeviceKeyCheck(of.api, of.keys)))
+                return ListsService(ListStore(Files.createTempDirectory("lists").toFile()), remote, scope, { of.auth.userId }, { of.api.profile().name }) to remote
+            }
+            suspend fun until(what: String, condition: () -> Boolean) {
+                withTimeoutOrNull(20_000) { while (!condition()) delay(20) } ?: throw AssertionError("timed out: $what")
+            }
+            val me = Account(url!!, "lists").apply { setUp() }
+            val them = Account(url, "friend").apply { setUp() }
+            val (mine, network) = lists(me)
+            val (theirs, _) = lists(them)
+            mine.refresh()
+            theirs.refresh()
+
+            val entry = mine.create("Shopping")!!
+            val ann = mine.open(entry.id)
+            until("live") { ann.state.value.let { it.live == ListState.Live.LIVE && it.saved == ListState.Saved.SAVED } }
+            ann.edit(ListEdit.Add("Milk"))
+
+            val sharing = SharingService(me.api, me.content, scope) { me.auth.userId }
+            val item = NoteItem(entry.id, entry.name, NoteItem.ItemType.FILE, entry.folderId, null, Instant.now(), mimeType = NeutrinoList.MIME)
+            assertEquals(1, sharing.share(item, sharing.lookupUser(them.email), ShareRole.EDITOR).keysDelivered)
+
+            theirs.refresh()
+            assertTrue(theirs.store.entries.value.single { it.id == entry.id }.isShared)
+            val bob = theirs.open(entry.id)
+            fun names(s: ListSession) = s.shown.value?.visible.orEmpty().map { it.name }
+            until("they see it") { names(bob) == listOf("Milk") && bob.state.value.live == ListState.Live.LIVE }
+            bob.edit(ListEdit.Complete(bob.shown.value!!.visible[0].id, true))
+            until("their tick arrives") { ann.shown.value!!.visible[0].isDone }
+            assertEquals("friend", ann.shown.value!!.visible[0].completedBy?.name)
+            until("saved") { ann.state.value.saved == ListState.Saved.SAVED }
+            ann.close()
+            ann.closed.await()
+
+            network.isOn = false
+            val offline = mine.open(entry.id)
+            until("it opens from the phone") { names(offline) == listOf("Milk") }
+            offline.edit(ListEdit.Add("Bread"))
+            offline.close()
+            assertTrue(offline.closed.await())
+            bob.edit(ListEdit.Add("Tea"))
+            until("saved") { bob.state.value.saved == ListState.Saved.SAVED }
+            network.isOn = true
+            mine.sendWaiting()
+            assertTrue(mine.store.waiting.isEmpty())
+            until("both changes are there") { names(bob).toSet() == setOf("Milk", "Bread", "Tea") }
+            bob.close()
+            bob.closed.await()
+
+            mine.rename(entry.id, "Groceries")
+            mine.refresh()
+            assertEquals("Groceries", mine.store.entry(entry.id)?.name)
+            mine.trash(entry.id)
+            mine.refresh()
+            assertTrue(mine.store.entries.value.isEmpty())
+            scope.cancel()
+        }
+    }
+
+    /** The real thing, with a signal that can go. */
+    private class Switch(private val real: ListRemote) : ListRemote by real {
+        var isOn = true
+        private fun reach() { if (!isOn) throw IOException("no signal") }
+        override suspend fun info(id: String) = run { reach(); real.info(id) }
+        override suspend fun save(sealed: ByteArray, id: String, contentVersion: Long) = run { reach(); real.save(sealed, id, contentVersion) }
+        override suspend fun connect(path: String, events: ListSocketEvents) = run { reach(); real.connect(path, events) }
     }
 }

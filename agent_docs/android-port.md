@@ -18,6 +18,7 @@ device or the hosted server.
 | Prefix `nn` | Same namespace as iOS Notes. |
 | Link titles go to `PATCH /links/{id}` after every online save and every synced offline edit | The iOS rule. A deliberate, narrow disclosure of titles from an encrypted body; skipped when the set hasn't changed. |
 | Live updates over the file-events relay (`/api/v1/files/{id}/ws`) | A doorbell, never content; a peer's save reloads the note when nothing local is unsaved, and raises a banner otherwise. The OkHttp socket has no read timeout and pings every 30 s. |
+| Lists: the web's list code, as one script in Rhino, with the networking, keys, storage and screens in Kotlin | Merging two people's changes has to come out the same on every client. Each list has a copy on the phone, encrypted with its own key, so it opens and changes without a signal; what waits is sent on reconnecting, on opening the app and by the sync job. Interpreted, a tick in a list of 300 items takes about 25 ms on a desktop JVM. |
 | Background sync: 15-minute periodic WorkManager job | Android's equivalent of iOS background refresh. |
 
 ## 2. Feature map (iOS → Android)
