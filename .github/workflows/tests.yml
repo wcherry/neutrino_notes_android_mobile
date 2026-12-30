@@ -1,0 +1,40 @@
+# Runs the core tests and builds the debug app, against neutrino_shared_android checked out beside
+# it as it is on a developer's machine.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+      # One change to both repositories uses one branch name, so prefer the shared library's branch
+      # of that name, then the one this pull request is stacked on.
+      - name: Check out the shared library
+        env:
+          HEAD: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          url=https://github.com/${{ github.repository_owner }}/neutrino_shared_android
+          for branch in "$HEAD" "$BASE" main; do
+            if [ -n "$branch" ] && git ls-remote --exit-code --heads "$url" "refs/heads/$branch" > /dev/null; then break; fi
+          done
+          echo "Using $branch"
+          git clone --quiet --depth 1 --branch "$branch" "$url" neutrino_shared_android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :core:test :app:assembleDebug
+        working-directory: app
