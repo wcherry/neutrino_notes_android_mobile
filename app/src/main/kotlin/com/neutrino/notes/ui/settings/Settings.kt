@@ -154,7 +154,7 @@ fun SettingsScreen() {
             }
             FormSection("Account") {
                 ValueRow("Signed in as", graph.account.auth.email ?: "—")
-                ValueRow("Server", graph.account.settings.serverUrl.removePrefix("https://"))
+                ValueRow("Server", graph.account.settings.connection.label)
                 ValueRow("Device name", graph.account.settings.deviceName, onClick = { editingDeviceName = true })
                 ActionRow("Reset Settings to Defaults") { prefs.resetToDefaults() }
                 ActionRow("Sign Out", Icons.AutoMirrored.Filled.Logout, MaterialTheme.colorScheme.error) { confirmSignOut = true }

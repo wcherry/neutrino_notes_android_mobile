@@ -56,6 +56,7 @@ import com.neutrino.shared.android.ui.ConnectivityBanner
 import com.neutrino.shared.android.ui.LockScreen
 import com.neutrino.shared.android.ui.auth.LoginScreen
 import com.neutrino.shared.android.ui.auth.RegisterScreen
+import com.neutrino.shared.android.ui.auth.UnencryptedServerNotice
 import com.neutrino.shared.android.ui.keys.EncryptionSetupScreen
 import com.neutrino.shared.android.ui.keys.KeyCodeScreen
 import com.neutrino.shared.android.ui.keys.PairingScreen
@@ -84,7 +85,10 @@ fun Root() {
                 Box(Modifier.padding(top = 32.dp)) { EncryptionSetupScreen(onDone = { justRegistered = false }) }
             }
             // Keyed on the account, so a different sign-in never sees the last one's screens.
-            else -> key(graph.account.auth.userId) { Home(graph) }
+            else -> key(graph.account.auth.userId) {
+                Home(graph)
+                UnencryptedServerNotice()
+            }
         }
         if (locked && signedIn) LockScreen()
     }
