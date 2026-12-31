@@ -72,16 +72,10 @@ object FileEventsMessage {
         }.getOrNull()
     }
 
-    /**
-     * `wss://host/api/v1/files/<id>/ws?token=<jwt>`. A socket cannot carry an Authorization header,
-     * and the server slices the token out of the raw query without decoding it — a JWT is base64url,
-     * so nothing in it needs escaping, and nothing may be escaped.
-     */
-    fun socketUrl(serverUrl: String, fileId: String, token: String): String? {
-        val base = serverUrl.toHttpUrlOrNull() ?: return null
-        val scheme = if (base.isHttps) "wss" else "ws"
-        val port = if ((base.isHttps && base.port == 443) || (!base.isHttps && base.port == 80)) "" else ":${base.port}"
-        return "$scheme://${base.host}$port/api/v1/files/$fileId/ws?token=$token"
+    /** The handshake for `/api/v1/files/<id>/ws`. The token goes in a header: addresses end up in logs. */
+    fun socketRequest(serverUrl: String, fileId: String, token: String): Request? {
+        val url = "$serverUrl/api/v1/files/$fileId/ws".toHttpUrlOrNull() ?: return null
+        return Request.Builder().url(url).header("Authorization", "Bearer $token").build()
     }
 }
 
@@ -158,8 +152,8 @@ class FileEventsClient(
             // Fresh first: the server closes the handshake on an expired token, and a retry would be identical.
             val token = runCatching { auth.accessToken() }.getOrNull() ?: return@launch
             if (stopping || fileId != id) return@launch
-            val url = FileEventsMessage.socketUrl(auth.serverUrl, id, token) ?: return@launch
-            socket = http.newWebSocket(Request.Builder().url(url).build(), Listener(id))
+            val request = FileEventsMessage.socketRequest(auth.serverUrl, id, token) ?: return@launch
+            socket = http.newWebSocket(request, Listener(id))
         }
     }
 
