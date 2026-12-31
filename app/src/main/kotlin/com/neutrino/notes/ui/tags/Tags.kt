@@ -52,6 +52,7 @@ import com.neutrino.notes.ui.Unavailable
 import com.neutrino.notes.ui.relativeTime
 import com.neutrino.shared.android.ui.ConfirmDialog
 import com.neutrino.shared.android.ui.TextInputDialog
+import com.neutrino.shared.android.ui.linesUnlessLarge
 import kotlinx.coroutines.launch
 
 /** Every tag, with how many notes carry it. Long-press to rename or delete; tap to see its notes. */
@@ -130,7 +131,7 @@ fun TaggedNotesScreen(tag: NoteTag, onBack: () -> Unit) {
                         Icon(Icons.AutoMirrored.Filled.Notes, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(note.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(note.displayName, maxLines = linesUnlessLarge(), overflow = TextOverflow.Ellipsis)
                             Text(relativeTime(note.modifiedAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }

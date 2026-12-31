@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -50,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -130,8 +132,8 @@ fun TagPickerDialog(fileId: String, onDismiss: () -> Unit) {
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
                     if (all.isEmpty()) item { Text("No tags yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(all, key = { it.id }) { tag ->
-                        Row(Modifier.fillMaxWidth().clickable { selected = if (tag.id in selected) selected - tag.id else selected + tag.id }, verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(tag.id in selected, { selected = if (it) selected + tag.id else selected - tag.id })
+                        Row(Modifier.fillMaxWidth().toggleable(tag.id in selected, role = Role.Checkbox) { selected = if (it) selected + tag.id else selected - tag.id }, verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(tag.id in selected, null, Modifier.padding(12.dp))
                             Text(tag.name, Modifier.weight(1f))
                         }
                     }

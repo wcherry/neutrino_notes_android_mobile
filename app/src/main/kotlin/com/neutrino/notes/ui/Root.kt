@@ -9,9 +9,10 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Settings
@@ -32,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -47,11 +49,11 @@ import com.neutrino.notes.ui.browser.BrowserScreen
 import com.neutrino.notes.ui.editor.EditorScreen
 import com.neutrino.notes.ui.lists.ListScreen
 import com.neutrino.notes.ui.offline.OfflineScreen
-import com.neutrino.notes.ui.tags.TagsScreen
-import com.neutrino.notes.ui.tags.TaggedNotesScreen
 import com.neutrino.notes.ui.settings.AppLockScreen
 import com.neutrino.notes.ui.settings.DevicesScreen
 import com.neutrino.notes.ui.settings.SettingsScreen
+import com.neutrino.notes.ui.tags.TaggedNotesScreen
+import com.neutrino.notes.ui.tags.TagsScreen
 import com.neutrino.shared.android.security.AppLock
 import com.neutrino.shared.android.ui.ConnectivityBanner
 import com.neutrino.shared.android.ui.LockScreen
@@ -142,8 +144,9 @@ private fun Home(graph: AppGraph) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
-            Connectivity(graph)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            var strip by remember { mutableStateOf(false) }
+            Connectivity(graph) { strip = it }
+            Box(Modifier.weight(1f).fillMaxWidth().then(if (strip) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
                 val route = router.current
                 if (route == null) TabRoot(router.tab) else RouteContent(route)
             }
@@ -208,11 +211,11 @@ private fun KeyFlow(onBack: () -> Unit, content: @Composable (onDone: () -> Unit
  * left out of the count: they wait on the user in the Offline tab, not on a sync.
  */
 @Composable
-private fun Connectivity(graph: AppGraph) {
+private fun Connectivity(graph: AppGraph, onShownChange: (Boolean) -> Unit) {
     val online by graph.isOnline.collectAsState()
     val state by graph.sync.state.collectAsState()
     val docs by graph.offline.notes.collectAsState()
     val mutations by graph.offline.pendingMutations.collectAsState()
     val pending = docs.count { it.pendingEdit != null && it.conflict == null } + mutations.size
-    ConnectivityBanner(isOnline = online, pendingChanges = pending, activity = state.activity, onRetry = { graph.sync.requestSync() })
+    ConnectivityBanner(isOnline = online, pendingChanges = pending, activity = state.activity, onRetry = { graph.sync.requestSync() }, onShownChange = onShownChange)
 }
