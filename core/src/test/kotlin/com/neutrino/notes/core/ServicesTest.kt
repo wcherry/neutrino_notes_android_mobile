@@ -184,6 +184,17 @@ class ServicesTest {
     private val secret = "# Plan\n\nSecret quarterly numbers [[Budget]]"
 
     @Test
+    fun aNewFilesKeyReachesEveryoneTheFolderNames() = runBlocking {
+        val agent = Sodium.boxKeyPair()
+        fake.keyRecipients["reports"] = listOf(Triple("pat:t1", "agent", B64.encode(agent.publicKey)))
+        val item = drive.createNote("Plan", "reports")
+        // The agent's copy opens the file itself.
+        val copy = fake.keyRefs[item.id]!!["pat:t1"]!!
+        val dek = FileCrypto.openSealedDek(copy.first, agent.secretKey)!!
+        assertEquals("", content.decryptText(fake.files[item.id]!!.blob, dek))
+    }
+
+    @Test
     fun aNoteIsCreatedEncryptedSavedAndReadBack() = runBlocking {
         val item = drive.createNote("Plan", null)
         assertEquals("Plan.md", item.name)

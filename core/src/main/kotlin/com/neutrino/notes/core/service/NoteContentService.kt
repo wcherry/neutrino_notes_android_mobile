@@ -58,6 +58,9 @@ class NoteContentService(
             encryptedMetadata = FileCrypto.encryptMetadata(name, NoteItem.MARKDOWN_MIME, dek),
             sealedFileKey = FileCrypto.sealDek(dek, entry.publicKey), keyVersion = version,
         )
+        // Everyone else the folder says must open its files: a folder link, a personal access token's
+        // agent, the owner of a shared folder (neutrino#363). Best effort; it never fails the create.
+        api.sealToFolderRecipients(created.id, dek, parentId)
         log.fine("createNote: ${created.id}")
         return item(created)
     }
