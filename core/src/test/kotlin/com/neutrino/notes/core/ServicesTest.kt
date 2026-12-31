@@ -228,6 +228,8 @@ class ServicesTest {
     fun listingsKeepOnlyMarkdownAndTheRootIsNull() = runBlocking {
         val note = drive.createNote("Plan", null)
         drive.createFolder("Work", null)
+        // It is sent in the background.
+        while (synchronized(fake) { fake.folders.isEmpty() }) kotlinx.coroutines.delay(5)
         drive.load(NotesSection.MY_NOTES)
         assertEquals(setOf("Plan", "Work"), drive.items(NotesSection.MY_NOTES).map { it.displayName }.toSet())
         assertEquals(note.id, drive.fetchItem(note.id).id)

@@ -2,14 +2,18 @@
 
 The Android port of `neutrino_notes_ios_mobile`: end-to-end encrypted Markdown notes stored in
 Neutrino Drive, with a Markdown editor and preview, `[[wiki links]]` and backlinks, tags, sharing,
-version history and offline editing. Notes written here open on the web and iOS, and the other
+version history and offline editing, and Neutrino Lists with live editing. Notes written here open on the web and iOS, and the other
 way round. Everything goes through [`wcherry/neutrino`](https://github.com/wcherry/neutrino)
 (`/api/v1`); the app has no backend of its own.
 
 - `core/` — plain Kotlin/JVM: the Notes API client, the encrypted note body, browsing, the offline
   cache and its sync, version history, tags, sharing, the link graph, the file-events relay, the
   Markdown parser the preview draws, and the editor's typing rules.
+  `core/lists` runs an open list with the web's own code (`list-engine.js`, in Rhino).
 - `app/` — the Android app (Jetpack Compose).
+
+`scripts/sync-list-engine.sh` copies the list engine from the sibling `neutrino` checkout
+(`specs/lists`, whose README is the contract). Never edit the copy.
 
 ## Layout
 

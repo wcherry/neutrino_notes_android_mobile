@@ -23,6 +23,9 @@ dependencies {
     implementation(libs.commonmark.gfm.strikethrough)
     implementation(libs.commonmark.task.list.items)
 
+    // Runs the web app's own list code (list-engine.js).
+    implementation(libs.rhino)
+
     testImplementation(testFixtures("com.neutrino.shared:neutrino-core"))
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

@@ -2,6 +2,9 @@ package com.neutrino.notes
 
 import android.content.Context
 import com.neutrino.notes.core.api.NotesApi
+import com.neutrino.notes.core.lists.DriveListRemote
+import com.neutrino.notes.core.lists.ListStore
+import com.neutrino.notes.core.lists.ListsService
 import com.neutrino.notes.core.model.CacheReason
 import com.neutrino.notes.core.service.DeviceSessionService
 import com.neutrino.notes.core.service.FileEventsClient
@@ -55,6 +58,8 @@ class AppGraph(context: Context) {
     val tags = TagsService(account.api, scope)
     val sharing = SharingService(account.api, content, scope) { account.auth.userId }
     val sessions = DeviceSessionService(account.api, scope) { account.auth.config.headerSafeDeviceName(account.settings.deviceName) }
+    val lists = ListsService(ListStore(File(this.context.noBackupFilesDir, "offline-lists")), DriveListRemote(account.api, content, account.keyCheck), scope,
+        { account.auth.userId }) { account.api.profile().name }
     val router = AppRouter()
 
     /** One relay socket for the note on screen. */
@@ -68,18 +73,23 @@ class AppGraph(context: Context) {
             tags.reset()
             links.forgetAll()
             sharing.reset()
+            lists.useAccount()
             File(this.context.cacheDir, "exports").deleteRecursively()
             router.reset()
         }
+        lists.useAccount()
         network.start()
         // Drains the queue on reconnecting; going offline stops a drain mid-flight.
         isOnline.drop(1).onEach { online ->
             if (account.auth.isSignedIn && (prefs.autoSync.value || !online)) sync.connectivityChanged(online)
+            if (online) lists.isBack()
         }.launchIn(scope)
     }
 
     /** After sign-in: drain anything queued. */
     fun signedIn() {
+        lists.useAccount()
+        lists.isBack()
         if (prefs.autoSync.value) sync.requestSync()
     }
 

@@ -74,6 +74,7 @@ import com.neutrino.notes.core.model.NotesSection
 import com.neutrino.notes.graph
 import com.neutrino.notes.ui.NotesStyle
 import com.neutrino.notes.ui.PageBar
+import com.neutrino.notes.ui.lists.ListsPane
 import com.neutrino.notes.ui.formatBytes
 import com.neutrino.notes.ui.relativeTime
 import com.neutrino.notes.ui.settings.BugReport
@@ -96,6 +97,8 @@ fun BrowserScreen(initialSection: NotesSection, folderId: String?, title: String
     val scope = rememberCoroutineScope()
     val isTabRoot = folderId == null && initialSection == NotesSection.MY_NOTES
     var section by rememberSaveable { mutableStateOf(initialSection) }
+    // Lists aren't notes and have no folders, so they are a pane of their own beside the sections.
+    val showsLists = isTabRoot && router.showsLists
 
     val all by drive.allItems.collectAsState()
     val recent by drive.recentItems.collectAsState()
@@ -138,13 +141,14 @@ fun BrowserScreen(initialSection: NotesSection, folderId: String?, title: String
     LaunchedEffect(router.newNoteRequested) {
         if (router.newNoteRequested && isTabRoot) {
             router.newNoteRequested = false
+            router.showsLists = false
             creatingNote = true
         }
     }
 
     Column(Modifier.fillMaxSize()) {
         PageBar(title ?: if (isTabRoot) "Notes" else section.title, if (folderId != null || section == NotesSection.TRASH && !isTabRoot) ({ router.pop() }) else null) {
-            SortMenu(order) { graph.prefs.setSortOrder(it) }
+            if (!showsLists) SortMenu(order) { graph.prefs.setSortOrder(it) }
             if (section == NotesSection.TRASH) {
                 TextButton(onClick = { emptying = true }, enabled = trash.isNotEmpty()) { Text("Empty", color = MaterialTheme.colorScheme.error) }
             }
@@ -163,10 +167,15 @@ fun BrowserScreen(initialSection: NotesSection, folderId: String?, title: String
         }
         if (isTabRoot) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(NotesSection.MY_NOTES to "My Notes", NotesSection.FAVORITES to "Favorites", NotesSection.SHARED to "Shared").forEach { (s, label) ->
-                    FilterChip(selected = section == s, onClick = { section = s }, label = { Text(label) })
+                listOf(NotesSection.MY_NOTES to "My Notes", null to "Lists", NotesSection.FAVORITES to "Favorites", NotesSection.SHARED to "Shared").forEach { (s, label) ->
+                    FilterChip(selected = if (s == null) showsLists else !showsLists && section == s, label = { Text(label) },
+                        onClick = { router.showsLists = s == null; if (s != null) section = s })
                 }
             }
+        }
+        if (showsLists) {
+            ListsPane()
+            return@Column
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             PullToRefreshBox(

@@ -45,6 +45,7 @@ import com.neutrino.notes.core.service.activity
 import com.neutrino.notes.graph
 import com.neutrino.notes.ui.browser.BrowserScreen
 import com.neutrino.notes.ui.editor.EditorScreen
+import com.neutrino.notes.ui.lists.ListScreen
 import com.neutrino.notes.ui.offline.OfflineScreen
 import com.neutrino.notes.ui.tags.TagsScreen
 import com.neutrino.notes.ui.tags.TaggedNotesScreen
@@ -115,7 +116,7 @@ private fun Home(graph: AppGraph) {
 
     BackHandler(enabled = router.current != null) { router.pop() }
 
-    val inEditor = router.current is Route.Editor
+    val inEditor = router.current is Route.Editor || router.current is Route.OpenList
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
@@ -175,6 +176,7 @@ private fun RouteContent(route: Route) {
     when (route) {
         is Route.Folder -> BrowserScreen(route.section, route.folderId, route.title)
         is Route.Editor -> key(route.item.id) { EditorScreen(route.item, route.startEditing, back) }
+        is Route.OpenList -> key(route.id) { ListScreen(route.id, back) }
         is Route.Tagged -> TaggedNotesScreen(route.tag, back)
         Route.Trash -> BrowserScreen(NotesSection.TRASH, null, "Trash")
         Route.Devices -> DevicesScreen(back)

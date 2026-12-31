@@ -95,7 +95,7 @@ class NoteContentService(
     fun encryptText(text: String, dek: ByteArray): ByteArray = SecretStream.encryptNeb1(text.toByteArray(), dek)
 
     /** Reads every body shape the platform writes (v0, NEB1, chunked) through the shared reader. */
-    fun decryptText(data: ByteArray, dek: ByteArray): String = try {
+    fun decryptText(data: ByteArray, dek: ByteArray): String = if (data.isEmpty()) "" else try {
         FileCrypto.decryptFile(data, dek).decodeToString(throwOnInvalidSequence = true)
     } catch (e: FileCrypto.CryptoException) {
         throw NoteContentException.DecryptionFailed()
