@@ -49,8 +49,9 @@ import com.neutrino.notes.ui.Unavailable
 import com.neutrino.notes.ui.relativeTime
 import com.neutrino.shared.android.ui.ConfirmDialog
 import com.neutrino.shared.android.ui.TextInputDialog
-import kotlinx.coroutines.launch
+import com.neutrino.shared.android.ui.linesUnlessLarge
 import java.time.Instant
+import kotlinx.coroutines.launch
 
 /** The Lists section of the Notes tab: every list, the last changed first. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,7 +118,7 @@ private fun ListRow(entry: ListStore.Entry, onOpen: () -> Unit, onRename: () -> 
                 tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.name, maxLines = linesUnlessLarge(), overflow = TextOverflow.Ellipsis)
                 Text(if (entry.isWaiting) "Waiting to be sent" else relativeTime(Instant.ofEpochMilli(entry.modifiedAt)),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

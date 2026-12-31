@@ -23,8 +23,8 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -55,7 +56,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -99,6 +99,7 @@ import com.neutrino.notes.graph
 import com.neutrino.notes.ui.PageBar
 import com.neutrino.notes.ui.Unavailable
 import com.neutrino.notes.ui.editor.ShareDialog
+import com.neutrino.shared.android.ui.linesUnlessLarge
 import java.time.Instant
 
 /** Opens a list, and closes it when the screen goes. */
@@ -297,7 +298,7 @@ private fun ItemLabel(item: ListEntry, showsDone: Boolean, people: List<ListPers
     Column(modifier) {
         Text(item.name.ifEmpty { "Untitled" }, color = if (done || item.name.isEmpty()) muted else Color.Unspecified,
             textDecoration = if (done) TextDecoration.LineThrough else null)
-        item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = linesUnlessLarge(), overflow = TextOverflow.Ellipsis) }
         val peer = state.peers.firstOrNull { it.focus == item.id }
         if (item.due != null || item.owner != null || peer != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             item.due?.let { due ->
@@ -315,7 +316,7 @@ private fun ItemLabel(item: ListEntry, showsDone: Boolean, people: List<ListPers
 private fun Fact(icon: ImageVector, text: String, spoken: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, null, Modifier.size(14.dp), tint = color)
-        Text(text, Modifier.semantics { contentDescription = spoken }, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, Modifier.semantics { contentDescription = spoken }, style = MaterialTheme.typography.bodySmall, color = color, maxLines = linesUnlessLarge(), overflow = TextOverflow.Ellipsis)
     }
 }
 

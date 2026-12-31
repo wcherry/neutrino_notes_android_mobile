@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,12 +44,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.neutrino.notes.R
 import com.neutrino.shared.android.ui.NeutrinoBrand
 import com.neutrino.shared.android.ui.TrustRow
+import com.neutrino.shared.android.ui.linesUnlessLarge
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -130,15 +133,16 @@ fun ValueRow(label: String, value: String, icon: ImageVector? = null, onClick: (
             Spacer(Modifier.width(12.dp))
         }
         Text(label, Modifier.weight(1f))
-        Text(value, color = valueColor ?: MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = valueColor ?: MaterialTheme.colorScheme.onSurfaceVariant, maxLines = linesUnlessLarge(), overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 fun SwitchRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    FormRow(onClick = { if (enabled) onChange(!checked) }) {
+    // One thing to a screen reader: the label, and whether it is on.
+    FormRow(Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)) {
         Text(label, Modifier.weight(1f), color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-        Switch(checked, onChange, enabled = enabled)
+        Switch(checked, null, enabled = enabled)
     }
 }
 

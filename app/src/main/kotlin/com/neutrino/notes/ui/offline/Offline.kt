@@ -34,14 +34,15 @@ import com.neutrino.notes.Route
 import com.neutrino.notes.core.service.SyncEngine
 import com.neutrino.notes.graph
 import com.neutrino.notes.ui.ActionRow
-import com.neutrino.notes.ui.NotesStyle
 import com.neutrino.notes.ui.ErrorText
 import com.neutrino.notes.ui.FormRow
 import com.neutrino.notes.ui.FormSection
+import com.neutrino.notes.ui.NotesStyle
 import com.neutrino.notes.ui.PageBar
 import com.neutrino.notes.ui.formatBytes
 import com.neutrino.notes.ui.formatDateTime
 import com.neutrino.shared.android.ui.ConfirmDialog
+import com.neutrino.shared.android.ui.linesUnlessLarge
 import kotlinx.coroutines.launch
 
 /**
@@ -118,7 +119,7 @@ fun OfflineScreen() {
                 docs.forEach { doc ->
                     FormRow(onClick = { graph.router.push(Route.Editor(doc.asNoteItem)) }) {
                         Column(Modifier.weight(1f)) {
-                            Text(doc.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(doc.displayName, maxLines = linesUnlessLarge(), overflow = TextOverflow.Ellipsis)
                             val parts = listOfNotNull(doc.cacheReason.title, formatBytes(doc.sizeBytes), if (doc.pendingEdit != null) "Unsynced" else null)
                             Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
                                 color = if (doc.pendingEdit != null) NotesStyle.warning else MaterialTheme.colorScheme.onSurfaceVariant)
