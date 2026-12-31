@@ -1,8 +1,8 @@
 # Installing Neutrino Notes for Android
 
-Neutrino Notes is not on Google Play yet, and there is no release signing key, so the only
-build is the **debug APK**. You build it from source and install it with `adb`. This guide covers
-the emulator and a physical phone.
+Neutrino Notes is not on Google Play yet. This guide builds the **debug APK**
+from source and installs it with `adb`, on the emulator or a phone. For a signed release build, see
+`agent_docs/releasing-android.md` in `neutrino_shared_android`.
 
 Requires Android 8.0 (API 26) or later. The app is `com.neutrino.notes`.
 

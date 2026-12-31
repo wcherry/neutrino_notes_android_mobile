@@ -42,7 +42,7 @@ Mapped to Android equivalents:
 |---|---|
 | `UITextView` + find navigator | `BasicTextField` + `FindBar` |
 | Floating slash / `[[` menus | A suggestion bar above the keyboard |
-| Universal links, custom scheme | App Links (`/open/note/<id>`, see `deploy/assetlinks.json`) and `neutrinonotes://note/<id>` |
+| Universal links, custom scheme | App Links (`/open/note/<id>`, see `static/assetlinks.json` in `wcherry/neutrino`) and `neutrinonotes://note/<id>` |
 | `BGAppRefreshTask` | WorkManager |
 
 **Not ported:** the Drive preview picture of page one (`NotePreviewer`) — the Drive grid shows a
@@ -78,11 +78,12 @@ equivalent); printing; images inside notes are shown as `[alt]`, not fetched.
 - `neutrino_shared_android` core tests and the Drive, Calendar and Docs builds pass on the changed
   library.
 
+**Release build:** the minified app, on the emulator against a local server, registered, made its key, then made a list, added to it and reopened it.
+
 **Not verified:** a physical device; the hosted server; a real on-screen keyboard composing words
 (the emulator was fed key events); opening a note written on the web or iOS through the UI (the
 format is plain Markdown under the shared crypto, and the live test reads what it writes through
-the same paths); app links (need `assetlinks.json` served); app lock with biometrics; release (R8)
-build at run time; two devices on one note over the relay.
+the same paths); app links (need `assetlinks.json` served); app lock with biometrics; two devices on one note over the relay.
 
 ## 5. Next session checklist
 
@@ -90,6 +91,6 @@ build at run time; two devices on one note over the relay.
 2. Physical device with Gboard: typing, Return in lists, `/` and `[[` menus.
 3. Open a note written on the web and one written on iOS; edit; reopen on both.
 4. Two devices on one note: a save on one reloads the other.
-5. Serve `deploy/assetlinks.json` with the release certificate; check `/open/note/<id>` opens here.
-6. `./gradlew :app:assembleRelease` with a signing config; run it (R8 + kotlinx serialization + commonmark).
+5. Fill in the release certificate in `static/assetlinks.json` in `wcherry/neutrino` and deploy it; check `/open/note/<id>` opens here.
+6. Make the release key and put a build on a test track: `neutrino_shared_android/agent_docs/releasing-android.md`.
 7. Port the blank-line-after-list fix (§3) to iOS `MarkdownChecklist`.
